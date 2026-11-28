@@ -1,0 +1,4 @@
+name,district,men_capacity,men_current,women_capacity,women_current,parking_capacity,parking_current,latitude,longitude
+Masjid Al-Falah,Westside,700,420,280,150,90,61,51.5010,-0.1930
+Masjid An-Nur,Canal Quarter,520,505,200,188,45,45,51.5345,-0.0630
+Masjid Al-Ihsan,South Park,950,180,400,60,140,30,51.4720,-0.0890

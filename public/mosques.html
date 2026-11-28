@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mosque Directory</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand-nav">
+        <div>
+          <h1>Mosque Directory</h1>
+          <p class="subtitle">Locations and prayer times across London</p>
+        </div>
+        <nav class="nav" aria-label="Pages">
+          <a href="/">Dashboard</a>
+          <a href="/mosques" aria-current="page">Mosques</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="day-banner" aria-live="polite">
+      <div>
+        <div class="day-date" id="day-date"></div>
+        <div class="day-hijri" id="day-hijri"></div>
+      </div>
+      <div class="day-clock">
+        <span class="kpi-label">London time</span>
+        <span id="clock" class="day-clock-value"></span>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="Filters and settings">
+      <input id="search" type="search" placeholder="Search name, district or address…" autocomplete="off" />
+      <select id="district-filter" aria-label="District"><option value="">All districts</option></select>
+      <input id="date" type="date" aria-label="Date" />
+      <button id="today-btn" class="btn" type="button">Today</button>
+    </section>
+
+    <details class="settings">
+      <summary>Calculation settings</summary>
+      <div class="settings-grid">
+        <label>Method <select id="method"></select></label>
+        <label>Asr
+          <select id="asr">
+            <option value="standard">Standard (Shafi'i, Maliki, Hanbali)</option>
+            <option value="hanafi">Hanafi</option>
+          </select>
+        </label>
+        <label>High-latitude rule <select id="highlat"></select></label>
+      </div>
+      <p class="hint">Adhan times are calculated from each mosque's coordinates. Iqamah = adhan + the mosque's offset. Always confirm with the mosque's official timetable.</p>
+    </details>
+
+    <section id="dir-cards" class="dir-cards"></section>
+    <p id="empty" class="empty" hidden>No mosques match your search.</p>
+
+    <p class="footnote">Sample data with fictional mosques, addresses and locations in London. Map links open OpenStreetMap.</p>
+  </main>
+
+  <dialog id="edit-dialog">
+    <form id="edit-form" method="dialog">
+      <h2 id="edit-title">Edit timetable</h2>
+      <label>Address <input name="address" maxlength="120" placeholder="e.g. 12 Example Road, London" /></label>
+      <fieldset class="iqamah-fields">
+        <legend>Iqamah, minutes after adhan</legend>
+        <label>Fajr <input name="fajr" type="number" min="0" max="120" required /></label>
+        <label>Dhuhr <input name="dhuhr" type="number" min="0" max="120" required /></label>
+        <label>Asr <input name="asr" type="number" min="0" max="120" required /></label>
+        <label>Maghrib <input name="maghrib" type="number" min="0" max="120" required /></label>
+        <label>Isha <input name="isha" type="number" min="0" max="120" required /></label>
+      </fieldset>
+      <label>Jumu'ah times (comma-separated, 24h) <input name="jumuah" placeholder="13:15, 14:15" /></label>
+      <p id="edit-error" class="form-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cancel-edit">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="common.js"></script>
+  <script src="praytimes.js"></script>
+  <script src="mosques.js"></script>
+</body>
+</html>

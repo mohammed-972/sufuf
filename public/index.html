@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mosque Capacity</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand-nav">
+        <div>
+          <h1>Mosque Capacity</h1>
+          <p class="subtitle">Live occupancy of prayer halls and parking</p>
+        </div>
+        <nav class="nav" aria-label="Pages">
+          <a href="/" aria-current="page">Dashboard</a>
+          <a href="/mosques">Mosques</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <label class="switch" title="Randomly vary counts every 3 seconds for demos">
+          <input type="checkbox" id="sim-toggle" />
+          <span class="switch-track"></span>
+          <span>Live simulation</span>
+        </label>
+        <a class="btn" href="/api/mosques.csv" download>Export CSV</a>
+        <button id="import-btn" class="btn">Import CSV</button>
+        <button id="add-btn" class="btn primary">+ Add mosque</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+    <section class="toolbar" aria-label="Filters">
+      <input id="search" type="search" placeholder="Search mosques…" autocomplete="off" />
+      <select id="district-filter" aria-label="District">
+        <option value="">All districts</option>
+      </select>
+      <select id="sort" aria-label="Sort by">
+        <option value="occupancy-desc">Most occupied first</option>
+        <option value="occupancy-asc">Least occupied first</option>
+        <option value="name">Name (A–Z)</option>
+        <option value="capacity-desc">Largest capacity</option>
+      </select>
+      <div class="segmented" role="tablist" aria-label="View">
+        <button class="active" data-view="cards" role="tab">Cards</button>
+        <button data-view="table" role="tab">Table</button>
+        <button data-view="map" role="tab">Map</button>
+      </div>
+    </section>
+
+    <div class="legend" aria-label="Status legend">
+      <span><i class="dot status-good"></i>Available (&lt; 60%)</span>
+      <span><i class="dot status-warning"></i>Busy (60–84%)</span>
+      <span><i class="dot status-serious"></i>Nearly full (85–99%)</span>
+      <span><i class="dot status-critical"></i>Full (100%)</span>
+    </div>
+
+    <section id="cards" class="cards" aria-live="polite"></section>
+    <section id="table-view" class="table-wrap" hidden></section>
+    <section id="map-view" class="map-layout" hidden>
+      <div id="map" aria-label="Map of mosques in London"></div>
+      <aside class="map-list" aria-label="Mosques on the map">
+        <div class="map-list-head">Mosques · click to locate</div>
+        <ul id="map-list"></ul>
+      </aside>
+    </section>
+    <p id="empty" class="empty" hidden>No mosques match your filters.</p>
+
+    <p class="footnote">Sample data with fictional locations in London. Map © OpenStreetMap contributors. Use − / + on a card to record people entering or leaving (steps of 10). Updates refresh every 3 seconds.</p>
+  </main>
+
+  <dialog id="add-dialog">
+    <form id="add-form" method="dialog">
+      <h2>Add a mosque</h2>
+      <label>Name <input name="name" required maxlength="80" /></label>
+      <label>District <input name="district" maxlength="60" /></label>
+      <div class="grid-3">
+        <label>Men's hall <input name="men" type="number" min="0" value="500" required /></label>
+        <label>Women's hall <input name="women" type="number" min="0" value="200" required /></label>
+        <label>Parking spots <input name="parking" type="number" min="0" value="50" required /></label>
+      </div>
+      <div class="grid-2">
+        <label>Latitude <input name="lat" type="number" step="any" placeholder="e.g. 51.5074" /></label>
+        <label>Longitude <input name="lng" type="number" step="any" placeholder="e.g. -0.1278" /></label>
+      </div>
+      <p class="hint">Leave location empty to place it at a random spot in central London.</p>
+      <p id="form-error" class="form-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cancel-add">Cancel</button>
+        <button type="submit" class="btn primary">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" class="wide">
+    <div class="import-body">
+      <h2>Import mosques from CSV</h2>
+      <p class="hint">
+        Columns: <code>name</code>, <code>district</code>, <code>men_capacity</code>, <code>men_current</code>,
+        <code>women_capacity</code>, <code>women_current</code>, <code>parking_capacity</code>,
+        <code>parking_current</code>, <code>latitude</code>, <code>longitude</code>.
+        Only <code>name</code> is required. Columns like “Men's hall” holding <code>320 / 600</code> also work.
+        <a href="mosques-template.csv" download>Download template</a>
+      </p>
+
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="csv-file" accept=".csv,text/csv" />
+        <span id="dropzone-text"><strong>Choose a CSV file</strong> or drag it here</span>
+      </label>
+
+      <fieldset class="mode">
+        <legend>Import mode</legend>
+        <label><input type="radio" name="mode" value="merge" checked />
+          Merge: update mosques with the same name and district, add new ones</label>
+        <label><input type="radio" name="mode" value="replace" />
+          Replace: remove all current mosques and use only this file</label>
+      </fieldset>
+
+      <div id="import-summary" class="import-summary" hidden></div>
+      <div id="import-preview" class="import-preview" hidden></div>
+      <p id="import-error" class="form-error" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cancel-import">Cancel</button>
+        <button type="button" class="btn primary" id="confirm-import" disabled>Import</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="common.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
